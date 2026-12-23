@@ -615,6 +615,7 @@ fn render_demo(out: &PathBuf) -> Result<(), String> {
         frames.push(FrameRef { t_ms, file });
         cursor.push(CursorSample { t_ms, x: cx, y: cy });
     }
+    encode::debug_log("demo: frame contoh selesai");
     let session = Session {
         dir: dir.clone(),
         width: w,
@@ -626,6 +627,7 @@ fn render_demo(out: &PathBuf) -> Result<(), String> {
     };
     let cancel = Arc::new(AtomicBool::new(false));
     let _ = cancel.load(Ordering::Relaxed);
+    encode::debug_log("demo: mulai export");
     let result = export_mp4(
         &session,
         out,

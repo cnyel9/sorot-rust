@@ -29,8 +29,10 @@ jobs:
       - name: Buktikan render dan penulisan video
         shell: pwsh
         run: |
+          $env:SOROT_DEBUG_LOG = (Join-Path (Get-Location) "demo-debug.log")
           $p = Start-Process -FilePath .\target\release\Sorot.exe -ArgumentList "--render-demo", "demo.mp4" -Wait -PassThru -NoNewWindow
           if (Test-Path demo.log) { Get-Content demo.log }
+          if (Test-Path demo-debug.log) { Get-Content demo-debug.log }
           if ($p.ExitCode -ne 0) { throw "render-demo gagal dengan kode $($p.ExitCode)" }
           $bytes = [System.IO.File]::ReadAllBytes("demo.mp4")
           Write-Host "demo.mp4: $($bytes.Length) byte"

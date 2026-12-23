@@ -47,7 +47,9 @@ mod platform {
     impl Writer {
         pub fn create(path: &Path, width: u32, height: u32, fps: u32) -> Result<Self, String> {
             unsafe {
+                crate::encode::debug_log("encode: CoInitializeEx");
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+                crate::encode::debug_log("encode: MFStartup");
                 MFStartup(MF_VERSION, MFSTARTUP_FULL)
                     .map_err(|e| err("Menyiapkan pembuat video gagal", e))?;
 
@@ -63,6 +65,7 @@ mod platform {
                     None
                 };
 
+                crate::encode::debug_log("encode: buat sink writer");
                 let url = HSTRING::from(path.as_os_str());
                 let sink = MFCreateSinkWriterFromURL(&url, None, attrs_ref)
                     .map_err(|e| err("Membuat file video gagal", e))?;
@@ -87,6 +90,7 @@ mod platform {
                     .SetUINT32(&MF_MT_INTERLACE_MODE, 2) // progresif
                     .map_err(|e| err("Menyiapkan video gagal", e))?;
 
+                crate::encode::debug_log("encode: AddStream");
                 let stream = sink
                     .AddStream(&out_type)
                     .map_err(|e| err("Menyiapkan video gagal", e))?;
@@ -106,8 +110,10 @@ mod platform {
                     .SetUINT32(&MF_MT_INTERLACE_MODE, 2)
                     .map_err(|e| err("Menyiapkan video gagal", e))?;
 
+                crate::encode::debug_log("encode: SetInputMediaType");
                 sink.SetInputMediaType(stream, &in_type, None)
                     .map_err(|e| err("Format video tidak diterima", e))?;
+                crate::encode::debug_log("encode: BeginWriting");
                 sink.BeginWriting().map_err(|e| err("Mulai menulis video gagal", e))?;
 
                 Ok(Self { sink, stream, width, height, fps, finished: false })
@@ -115,6 +121,7 @@ mod platform {
         }
 
         pub fn write_frame(&mut self, bgra: &[u8], frame_index: u64) -> Result<(), String> {
+            if frame_index < 3 { crate::encode::debug_log(&format!("encode: frame {frame_index}")); }
             let expected = (self.width * self.height * 4) as usize;
             if bgra.len() != expected {
                 return Err("Ukuran frame tidak sesuai.".into());
@@ -150,6 +157,7 @@ mod platform {
 
         pub fn finish(mut self) -> Result<(), String> {
             unsafe {
+                crate::encode::debug_log("encode: Finalize");
                 self.sink.Finalize().map_err(|e| err("Menyelesaikan video gagal", e))?;
                 self.finished = true;
                 let _ = MFShutdown();
@@ -192,6 +200,16 @@ mod platform {
         pub fn finish(self) -> Result<(), String> {
             std::fs::write(&self.path, format!("sorot-stub frames={}", self.frames))
                 .map_err(|e| e.to_string())
+        }
+    }
+}
+
+/// Catatan tahap untuk diagnosis (hanya bila SOROT_DEBUG_LOG diatur).
+pub fn debug_log(msg: &str) {
+    if let Ok(path) = std::env::var("SOROT_DEBUG_LOG") {
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = writeln!(f, "{msg}");
         }
     }
 }
