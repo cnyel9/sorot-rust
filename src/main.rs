@@ -539,8 +539,8 @@ impl App {
 fn section(ui: &mut egui::Ui, title: &str, body: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::none()
         .fill(egui::Color32::from_rgb(30, 33, 46))
-        .rounding(egui::Rounding::same(14.0))
-        .inner_margin(egui::Margin::same(16.0))
+        .rounding(egui::Rounding::same(14))
+        .inner_margin(egui::Margin::same(16))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(egui::RichText::new(title).strong().size(17.0));
