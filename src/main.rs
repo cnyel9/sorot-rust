@@ -57,6 +57,8 @@ fn main() {
                 .with_min_inner_size([420.0, 300.0])
                 .with_icon(make_icon()),
             renderer,
+            follow_system_theme: false,
+            default_theme: egui::Theme::Dark,
             ..Default::default()
         };
         let result = eframe::run_native(
@@ -310,7 +312,7 @@ impl eframe::App for App {
                         );
                         ui.label(
                             egui::RichText::new(format!(
-                                "● {}  {:02}:{:02}",
+                                "{}  {:02}:{:02}",
                                 t.recording,
                                 elapsed / 60,
                                 elapsed % 60
@@ -536,7 +538,7 @@ impl App {
             ui.add_space(10.0);
             ui.vertical_centered(|ui| {
                 let start = egui::Button::new(
-                    egui::RichText::new(format!("●  {}", t.start))
+                    egui::RichText::new(t.start.to_string())
                         .size(21.0)
                         .strong()
                         .color(egui::Color32::from_rgb(10, 30, 28)),
