@@ -55,14 +55,23 @@ fn main() {
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
-    let _ = eframe::run_native(
+    encode::debug_log("app: mulai jendela");
+    let result = eframe::run_native(
         "Sorot",
         options,
         Box::new(|cc| {
+            encode::debug_log("app: jendela dibuat");
             setup_style(&cc.egui_ctx);
             Ok(Box::new(App::default()))
         }),
     );
+    match result {
+        Ok(()) => encode::debug_log("app: selesai normal"),
+        Err(e) => {
+            encode::debug_log(&format!("app: gagal membuka jendela: {e}"));
+            std::process::exit(1);
+        }
+    }
 }
 
 /// Ikon buatan sendiri: lingkaran fokus teal di atas kotak gelap membulat.

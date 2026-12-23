@@ -48,7 +48,12 @@ jobs:
       - name: Tangkap tampilan asli aplikasi
         shell: pwsh
         run: |
-          .\tools\screenshot.ps1 -Exe .\target\release\Sorot.exe -Out docs\screenshot.png
+          $env:SOROT_DEBUG_LOG = (Join-Path (Get-Location) "app-debug.log")
+          try {
+            .\tools\screenshot.ps1 -Exe .\target\release\Sorot.exe -Out docs\screenshot.png
+          } finally {
+            if (Test-Path app-debug.log) { Get-Content app-debug.log }
+          }
           $size = (Get-Item docs\screenshot.png).Length
           Write-Host "screenshot.png: $size byte"
           if ($size -lt 10000) { throw "screenshot.png terlalu kecil, kemungkinan kosong" }
