@@ -13,6 +13,22 @@
   <img src="docs/screenshot.png" width="820" alt="Tampilan Sorot">
 </p>
 
+<p align="center">
+  <strong>Rilisan pertama Sorot sudah tiba.</strong><br>
+  <strong>The first release of Sorot is here.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/cnyel9/sorot-rust/releases/download/v0.1.0-test1/Sorot-0.1.0-test1-windows.zip">
+    <img src="https://img.shields.io/badge/Unduh%20Sorot%200.1.0--test1-untuk%20Windows-e11d48?style=for-the-badge" alt="Unduh Sorot 0.1.0-test1 untuk Windows">
+  </a>
+</p>
+
+<p align="center">
+  Sekitar 4 MB, tanpa perlu memasang apa pun. Buka berkasnya, jalankan Sorot, langsung rekam.<br>
+  About 4 MB, nothing to install. Open the file, run Sorot, and start recording.
+</p>
+
 ## Bahasa Indonesia
 
 Sorot adalah aplikasi perekam layar untuk Windows yang membuat video tutorial
@@ -35,6 +51,15 @@ penunjuk juga dihaluskan, jadi hasilnya enak ditonton dan mudah diikuti.
 - Hasil video tersimpan rapi di folder Videos, di dalam folder Sorot.
 - Bahasa Indonesia dan Inggris, tinggal pilih di pojok kanan atas.
 - Tanpa akun, tanpa biaya, tanpa iklan. Cukup buka dan rekam.
+
+### Unduh rilisan pertama
+
+Rilisan pertama Sorot, versi 0.1.0-test1, sudah bisa diunduh untuk
+Windows. Ukurannya sekitar 4 MB dan tidak perlu dipasang: cukup buka
+berkas unduhannya, lalu jalankan Sorot dari dalamnya.
+
+[**Unduh Sorot 0.1.0-test1**](https://github.com/cnyel9/sorot-rust/releases/download/v0.1.0-test1/Sorot-0.1.0-test1-windows.zip)
+· [Lihat pengumuman rilisannya](https://github.com/cnyel9/sorot-rust/releases/tag/v0.1.0-test1)
 
 ### Cara memakai
 
@@ -80,6 +105,15 @@ too, so the result is pleasant to watch and easy to follow.
   folder.
 - Indonesian and English, switchable in the top right corner.
 - No account, no cost, no ads. Just open it and record.
+
+### Download the first release
+
+The first release of Sorot, version 0.1.0-test1, is ready to download for
+Windows. It is about 4 MB and needs no installation: just open the
+downloaded file and run Sorot from inside it.
+
+[**Download Sorot 0.1.0-test1**](https://github.com/cnyel9/sorot-rust/releases/download/v0.1.0-test1/Sorot-0.1.0-test1-windows.zip)
+· [Read the release announcement](https://github.com/cnyel9/sorot-rust/releases/tag/v0.1.0-test1)
 
 ### How to use it
 
