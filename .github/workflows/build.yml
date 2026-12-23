@@ -1,0 +1,107 @@
+name: Build Sorot
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Uji logika
+        run: cargo test --release
+
+      - name: Build aplikasi
+        run: cargo build --release
+
+      - name: Buktikan render dan penulisan video
+        shell: pwsh
+        run: |
+          .\target\release\Sorot.exe --render-demo demo.mp4
+          if ($LASTEXITCODE -ne 0) { throw "render-demo gagal dengan kode $LASTEXITCODE" }
+          $bytes = [System.IO.File]::ReadAllBytes("demo.mp4")
+          Write-Host "demo.mp4: $($bytes.Length) byte"
+          if ($bytes.Length -lt 10000) { throw "demo.mp4 terlalu kecil" }
+          $ftyp = [System.Text.Encoding]::ASCII.GetString($bytes[4..7])
+          if ($ftyp -ne "ftyp") { throw "demo.mp4 bukan MP4 yang sah (penanda: $ftyp)" }
+          Write-Host "demo.mp4 sah sebagai MP4."
+
+      - name: Buat ikon
+        shell: pwsh
+        run: python tools/make_icon.py assets
+
+      - name: Tangkap tampilan asli aplikasi
+        shell: pwsh
+        run: |
+          .\tools\screenshot.ps1 -Exe .\target\release\Sorot.exe -Out docs\screenshot.png
+          $size = (Get-Item docs\screenshot.png).Length
+          Write-Host "screenshot.png: $size byte"
+          if ($size -lt 10000) { throw "screenshot.png terlalu kecil, kemungkinan kosong" }
+
+      - name: Paket portable
+        shell: pwsh
+        run: |
+          $stage = "staging\Sorot-0.1.0-test1-windows"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item target\release\Sorot.exe $stage
+          Copy-Item LICENSE $stage
+          Copy-Item assets\icon.ico $stage
+          Compress-Archive -Path $stage -DestinationPath Sorot-0.1.0-test1-windows.zip -Force
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path Sorot-0.1.0-test1-windows.zip))
+          $names = $zip.Entries | ForEach-Object { $_.FullName }
+          $zip.Dispose()
+          Write-Host "Isi ZIP:"
+          $names | ForEach-Object { Write-Host "  $_" }
+          foreach ($need in @("Sorot.exe", "LICENSE", "icon.ico")) {
+            if (-not ($names | Where-Object { $_ -like "*$need" })) { throw "ZIP kehilangan $need" }
+          }
+          $hash = (Get-FileHash Sorot-0.1.0-test1-windows.zip -Algorithm SHA256).Hash
+          Write-Host "SHA256 ZIP: $hash"
+          "SHA256: $hash" | Out-File -Encoding utf8 sha256.txt
+
+      - name: Unggah hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sorot-0.1.0-test1-windows
+          path: |
+            Sorot-0.1.0-test1-windows.zip
+            docs/screenshot.png
+            sha256.txt
+
+      - name: Terbitkan rilis uji
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0-test1 Sorot-0.1.0-test1-windows.zip --title "Sorot 0.1.0-test1" --notes "Versi uji awal Sorot untuk Windows. Unduh ZIP-nya, buka, lalu jalankan Sorot.exe. Oleh Levv."
+          if ($LASTEXITCODE -ne 0) {
+            gh release upload v0.1.0-test1 Sorot-0.1.0-test1-windows.zip --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Unggah rilis gagal" }
+          }
+
+      - name: Simpan screenshot dan ikon ke repo
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshot.png assets/icon.png
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Screenshot dan ikon asli dari build [skip ci]"
+            git push
+          } else {
+            Write-Host "Screenshot dan ikon tidak berubah."
+          }
