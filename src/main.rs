@@ -46,32 +46,37 @@ fn main() {
     }
 
     capture::enable_dpi_awareness();
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title("Sorot")
-            .with_inner_size([880.0, 660.0])
-            .with_min_inner_size([420.0, 300.0])
-            .with_icon(make_icon()),
-        renderer: eframe::Renderer::Glow,
-        ..Default::default()
-    };
-    encode::debug_log("app: mulai jendela");
-    let result = eframe::run_native(
-        "Sorot",
-        options,
-        Box::new(|cc| {
-            encode::debug_log("app: jendela dibuat");
-            setup_style(&cc.egui_ctx);
-            Ok(Box::new(App::default()))
-        }),
-    );
-    match result {
-        Ok(()) => encode::debug_log("app: selesai normal"),
-        Err(e) => {
-            encode::debug_log(&format!("app: gagal membuka jendela: {e}"));
-            std::process::exit(1);
+    // Jalur gambar utama yang ringan; bila tidak tersedia di mesin ini,
+    // coba jalur cadangan supaya aplikasi tetap terbuka.
+    for renderer in [eframe::Renderer::Glow, eframe::Renderer::Wgpu] {
+        encode::debug_log(&format!("app: mencoba jalur gambar {renderer:?}"));
+        let options = eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default()
+                .with_title("Sorot")
+                .with_inner_size([880.0, 660.0])
+                .with_min_inner_size([420.0, 300.0])
+                .with_icon(make_icon()),
+            renderer,
+            ..Default::default()
+        };
+        let result = eframe::run_native(
+            "Sorot",
+            options,
+            Box::new(|cc| {
+                encode::debug_log("app: jendela dibuat");
+                setup_style(&cc.egui_ctx);
+                Ok(Box::new(App::default()))
+            }),
+        );
+        match result {
+            Ok(()) => {
+                encode::debug_log("app: selesai normal");
+                return;
+            }
+            Err(e) => encode::debug_log(&format!("app: jalur gambar gagal: {e}")),
         }
     }
+    std::process::exit(1);
 }
 
 /// Ikon buatan sendiri: lingkaran fokus teal di atas kotak gelap membulat.
