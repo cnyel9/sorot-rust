@@ -27,7 +27,7 @@ mod platform {
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
 
     pub struct Writer {
-        sink: IMFSinkWriter,
+        sink: Option<IMFSinkWriter>,
         stream: u32,
         width: u32,
         height: u32,
@@ -116,7 +116,7 @@ mod platform {
                 crate::encode::debug_log("encode: BeginWriting");
                 sink.BeginWriting().map_err(|e| err("Mulai menulis video gagal", e))?;
 
-                Ok(Self { sink, stream, width, height, fps, finished: false })
+                Ok(Self { sink: Some(sink), stream, width, height, fps, finished: false })
             }
         }
 
@@ -148,7 +148,7 @@ mod platform {
                 sample
                     .SetSampleDuration(duration)
                     .map_err(|e| err("Menyiapkan frame gagal", e))?;
-                self.sink
+                self.sink.as_ref().unwrap()
                     .WriteSample(self.stream, &sample)
                     .map_err(|e| err("Menulis frame gagal", e))?;
             }
@@ -156,25 +156,32 @@ mod platform {
         }
 
         pub fn finish(mut self) -> Result<(), String> {
+            crate::encode::debug_log("encode: Finalize");
+            let result = unsafe {
+                self.sink
+                    .as_ref()
+                    .unwrap()
+                    .Finalize()
+                    .map_err(|e| err("Menyelesaikan video gagal", e))
+            };
+            crate::encode::debug_log(&format!("encode: Finalize selesai: {:?}", result.is_ok()));
+            // Lepas sink dulu, baru matikan Media Foundation.
+            self.sink = None;
+            self.finished = true;
             unsafe {
-                crate::encode::debug_log("encode: Finalize");
-                self.sink.Finalize().map_err(|e| err("Menyelesaikan video gagal", e))?;
-                self.finished = true;
                 let _ = MFShutdown();
                 CoUninitialize();
             }
-            Ok(())
+            result
         }
     }
 
     impl Drop for Writer {
         fn drop(&mut self) {
-            if !self.finished {
-                unsafe {
-                    let _ = MFShutdown();
-                    CoUninitialize();
-                }
-            }
+            // Sengaja tidak mematikan Media Foundation di sini: sink harus
+            // dilepas lebih dulu, dan itu dilakukan finish(). Bila gagal di
+            // tengah, hitungan MFStartup bocor satu, tidak berbahaya.
+            self.sink = None;
         }
     }
 }
