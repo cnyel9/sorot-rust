@@ -29,8 +29,9 @@ jobs:
       - name: Buktikan render dan penulisan video
         shell: pwsh
         run: |
-          .\target\release\Sorot.exe --render-demo demo.mp4
-          if ($LASTEXITCODE -ne 0) { throw "render-demo gagal dengan kode $LASTEXITCODE" }
+          $p = Start-Process -FilePath .\target\release\Sorot.exe -ArgumentList "--render-demo", "demo.mp4" -Wait -PassThru -NoNewWindow
+          if (Test-Path demo.log) { Get-Content demo.log }
+          if ($p.ExitCode -ne 0) { throw "render-demo gagal dengan kode $($p.ExitCode)" }
           $bytes = [System.IO.File]::ReadAllBytes("demo.mp4")
           Write-Host "demo.mp4: $($bytes.Length) byte"
           if ($bytes.Length -lt 10000) { throw "demo.mp4 terlalu kecil" }

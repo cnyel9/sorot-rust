@@ -30,11 +30,14 @@ fn main() {
             .get(pos + 1)
             .cloned()
             .unwrap_or_else(|| "sorot-demo.mp4".to_string());
+        let log_path = PathBuf::from(&out).with_extension("log");
         match render_demo(&PathBuf::from(&out)) {
             Ok(()) => {
+                let _ = std::fs::write(&log_path, format!("demo ok: {out}\n"));
                 println!("demo ok: {out}");
             }
             Err(e) => {
+                let _ = std::fs::write(&log_path, format!("demo gagal: {e}\n"));
                 eprintln!("demo gagal: {e}");
                 std::process::exit(1);
             }
