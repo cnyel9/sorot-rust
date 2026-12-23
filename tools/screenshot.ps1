@@ -6,38 +6,71 @@ param(
 )
 
 Add-Type -AssemblyName System.Drawing
+Add-Type @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class WinCap {
+    public delegate bool EnumProc(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr p);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int max);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+
+    public static List<IntPtr> WindowsOf(uint pid) {
+        var list = new List<IntPtr>();
+        EnumWindows((h, p) => {
+            uint owner;
+            GetWindowThreadProcessId(h, out owner);
+            if (owner == pid && IsWindowVisible(h)) list.Add(h);
+            return true;
+        }, IntPtr.Zero);
+        return list;
+    }
+    public static string Title(IntPtr h) {
+        var sb = new StringBuilder(256);
+        GetWindowText(h, sb, 256);
+        return sb.ToString();
+    }
+}
+"@
 
 $proc = Start-Process -FilePath $Exe -PassThru
 try {
-    $deadline = (Get-Date).AddSeconds(30)
+    $deadline = (Get-Date).AddSeconds(45)
     $handle = [IntPtr]::Zero
+    $rect = New-Object WinCap+RECT
     while ((Get-Date) -lt $deadline) {
         $proc.Refresh()
-        if ($proc.HasExited) { throw "Sorot keluar sebelum jendelanya muncul." }
-        if ($proc.MainWindowHandle -ne [IntPtr]::Zero) {
-            $handle = $proc.MainWindowHandle
-            break
+        if ($proc.HasExited) { throw "Sorot keluar sebelum jendelanya muncul (kode $($proc.ExitCode))." }
+        $best = 0
+        foreach ($h in [WinCap]::WindowsOf([uint32]$proc.Id)) {
+            $r = New-Object WinCap+RECT
+            [WinCap]::GetWindowRect($h, [ref]$r) | Out-Null
+            $w = $r.Right - $r.Left; $hh = $r.Bottom - $r.Top
+            Write-Host "jendela: '$([WinCap]::Title($h))' ${w}x${hh} di $($r.Left),$($r.Top)"
+            if ($w -ge 400 -and $hh -ge 300 -and ($w * $hh) -gt $best) {
+                $best = $w * $hh; $handle = $h; $rect = $r
+            }
         }
-        Start-Sleep -Milliseconds 250
+        if ($handle -ne [IntPtr]::Zero) { break }
+        Start-Sleep -Milliseconds 500
     }
-    if ($handle -eq [IntPtr]::Zero) { throw "Jendela Sorot tidak muncul dalam 30 detik." }
-    # Beri waktu gambar pertama selesai.
-    Start-Sleep -Seconds 3
+    if ($handle -eq [IntPtr]::Zero) { throw "Jendela Sorot yang layak tidak muncul dalam 45 detik." }
 
-    Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public static class WinCap {
-    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
-    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-}
-"@
-    $rect = New-Object WinCap+RECT
+    [WinCap]::ShowWindow($handle, 9) | Out-Null  # SW_RESTORE
+    [WinCap]::SetForegroundWindow($handle) | Out-Null
+    Start-Sleep -Seconds 3
     [WinCap]::GetWindowRect($handle, [ref]$rect) | Out-Null
     $w = $rect.Right - $rect.Left
     $h = $rect.Bottom - $rect.Top
-    if ($w -lt 100 -or $h -lt 100) { throw "Ukuran jendela tidak masuk akal: ${w}x${h}" }
+    Write-Host "Menangkap jendela ${w}x${h} di $($rect.Left),$($rect.Top)"
 
     $bmp = New-Object System.Drawing.Bitmap($w, $h)
     $gfx = [System.Drawing.Graphics]::FromImage($bmp)
