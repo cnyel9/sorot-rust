@@ -48,9 +48,23 @@ jobs:
       - name: Tangkap tampilan asli aplikasi
         shell: pwsh
         run: |
+          # Mesin build tidak punya kartu grafis; pakai penggambar perangkat
+          # lunak Mesa supaya jendela asli tetap bisa dibuka dan ditangkap.
+          $rel = Invoke-RestMethod https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest
+          $asset = $rel.assets | Where-Object { $_.name -like "mesa3d-*-release-msvc.7z" } | Select-Object -First 1
+          Write-Host "Mesa: $($asset.name)"
+          Invoke-WebRequest $asset.browser_download_url -OutFile mesa.7z
+          7z x mesa.7z -omesa | Out-Null
+          New-Item -ItemType Directory -Force -Path shot-app | Out-Null
+          Copy-Item target\release\Sorot.exe shot-app
+          Get-ChildItem mesa -Recurse -Filter *.dll | Where-Object { $_.FullName -match "x64" } | ForEach-Object {
+            Copy-Item $_.FullName shot-app -Force
+            Write-Host "dll: $($_.Name)"
+          }
+          $env:GALLIUM_DRIVER = "llvmpipe"
           $env:SOROT_DEBUG_LOG = (Join-Path (Get-Location) "app-debug.log")
           try {
-            .\tools\screenshot.ps1 -Exe .\target\release\Sorot.exe -Out docs\screenshot.png
+            .\tools\screenshot.ps1 -Exe .\shot-app\Sorot.exe -Out docs\screenshot.png
           } finally {
             if (Test-Path app-debug.log) { Get-Content app-debug.log }
           }
