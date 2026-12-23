@@ -57,8 +57,6 @@ fn main() {
                 .with_min_inner_size([420.0, 300.0])
                 .with_icon(make_icon()),
             renderer,
-            follow_system_theme: false,
-            default_theme: egui::Theme::Dark,
             ..Default::default()
         };
         let result = eframe::run_native(
@@ -117,6 +115,7 @@ fn make_icon() -> egui::IconData {
 }
 
 fn setup_style(ctx: &egui::Context) {
+    ctx.set_theme(egui::Theme::Dark);
     let mut visuals = egui::Visuals::dark();
     visuals.panel_fill = egui::Color32::from_rgb(22, 24, 33);
     visuals.window_fill = egui::Color32::from_rgb(22, 24, 33);
